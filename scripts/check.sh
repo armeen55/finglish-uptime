@@ -15,6 +15,7 @@
 #   GET  Supabase auth health   200 (needs the PUBLIC anon key in an `apikey` header)
 #   GET  /api/tools/status      200 and the JSON says "translate":true (the translator's switch is on and its key is set;
 #                               one light read, no model call. NEVER POST to a tool route here: those cost money)
+#   GET  /checkout              200 (the page a buyer lands on; a read, it creates no customer or payment)
 #   GET  /api/billing/config    200 and the JSON has an "enabled" key (true or false both pass: the check is that the
 #                               billing route answers, not which way the switch is)
 #   POST /api/email-signup {}   400 (route + validation are up; the body is invalid so no row is written)
@@ -42,7 +43,7 @@ if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
 fi
 
 # Check ids, in order. Each is defined in run_check below.
-CHECKS=(home robots sitemap llms apple_pay_file supabase_auth tools_status billing_config email_signup client_error)
+CHECKS=(home robots sitemap llms apple_pay_file supabase_auth tools_status checkout_page billing_config email_signup client_error)
 
 # run_check <id>: prints one line, returns 0 when the check passes.
 run_check() {
@@ -78,6 +79,7 @@ run_check() {
       code="$(curl -sS --connect-timeout $CONNECT_TIMEOUT --max-time $MAX_TIME -A "$UA" -o /dev/null -w '%{http_code}' \
         -X POST -H 'content-type: application/json' --data '{}' "$url" 2>/dev/null)" || code="000"
       ;;
+    checkout_page) want=200; url="$BASE_URL/checkout"; code="$(curl -sS -L --connect-timeout $CONNECT_TIMEOUT --max-time $MAX_TIME -A "$UA" -o /dev/null -w '%{http_code}' "$url" 2>/dev/null)" || code="000" ;;
     client_error)
       want=200; url="$BASE_URL/api/client-error"
       code="$(curl -sS --connect-timeout $CONNECT_TIMEOUT --max-time $MAX_TIME -A "$UA" -o /dev/null -w '%{http_code}' \
